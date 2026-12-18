@@ -285,7 +285,7 @@ th{font-size:.8rem;color:var(--muted);background:var(--sand)}
     a.disabled = true;
     try {
       const r = await api(`/api/admin/bookings/${id}/${act}`, { method: 'POST' });
-      toast(act === 'paid' ? (r.emailed ? 'אושר, ונשלח ללקוחה מייל ✅' : 'אושר ✅ (המייל עוד לא מחובר, כדאי לעדכן אותה בוואטסאפ)') : 'ההזמנה בוטלה, והשעה התפנתה');
+      toast(act === 'paid' ? (r.emailed ? 'אושר, ונשלח ללקוחה מייל ✅' : 'אושר ✅ אבל המייל ללקוחה לא נשלח. כדאי לעדכן אותה בוואטסאפ.') : 'ההזמנה בוטלה, והשעה התפנתה');
       await load();
     } catch { toast('הפעולה לא הצליחה. נסי לרענן.'); a.disabled = false; }
   });
