@@ -243,6 +243,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--teal);outline:none;bo
 /* contact */
 .form{background:var(--cream);border-radius:var(--r);padding:32px;display:grid;gap:16px;border:1px solid var(--line)}
 .sent{background:var(--teal-soft);border-radius:14px;padding:16px 20px;color:var(--teal-deep);font-weight:600}
+.err{color:#B04A5A;font-weight:600;margin:0}.err:empty{display:none}
 .details{display:grid;gap:18px}
 .details dt{font-weight:600}
 .details dd{margin:0;color:var(--muted)}
@@ -1110,7 +1111,9 @@ a.fmt:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgba(58,51,6
         </div>
         <div class="field"><label for="cMsg">רוצה לספר משהו? (לא חובה)</label><textarea id="cMsg" rows="4"></textarea></div>
         <div><button class="btn" type="submit">שליחה</button></div>
-        <p class="sent" id="sent" hidden>תודה! ההודעה התקבלה, ואחזור אלייך בהקדם. (באבטיפוס הטופס עוד לא שולח באמת. בבניית האתר הוא יחובר לוואטסאפ או למייל של ליטל.)</p>
+        <p class="sent" id="sent" hidden>תודה! ההודעה התקבלה, ואחזור אלייך בהקדם 💛</p>
+        <p class="err" id="cErr" aria-live="polite"></p>
+        <input id="cWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       </form>
       <dl class="details">
         <div><dt>וואטסאפ</dt><dd><span dir="ltr">052-915-4321</span> · <a href="https://wa.me/972529154321" target="_blank" rel="noopener">לשליחת הודעה</a></dd></div>
@@ -1953,10 +1956,22 @@ a.fmt:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgba(58,51,6
     document.body.appendChild(box);
   });
 
-  // contact form (prototype)
-  document.getElementById('contactForm').addEventListener('submit', e => {
+  // contact form: emailed to Lital through the server
+  document.getElementById('contactForm').addEventListener('submit', async e => {
     e.preventDefault();
-    document.getElementById('sent').hidden = false;
+    const f = e.currentTarget, btn = f.querySelector('button[type=submit]'), err = document.getElementById('cErr');
+    err.textContent = ''; btn.disabled = true;
+    try {
+      const r = await fetch(API + '/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        name: document.getElementById('cName').value, phone: document.getElementById('cPhone').value,
+        topic: document.getElementById('cTopic').value, message: document.getElementById('cMsg').value, website: document.getElementById('cWeb').value }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'x');
+      f.reset(); document.getElementById('sent').hidden = false;
+    } catch (x) {
+      err.textContent = x.message === 'phone' ? 'נראה שמספר הטלפון לא תקין. בדקי אותו ונסי שוב.'
+        : x.message === 'name' ? 'כתבי בבקשה את השם שלך.'
+        : 'משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לי ישר בוואטסאפ: 052-915-4321';
+    } finally { btn.disabled = false; }
   });
 })();
 </script>

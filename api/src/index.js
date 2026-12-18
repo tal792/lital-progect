@@ -56,6 +56,7 @@ async function route(req, env, ctx) {
   let g;
   if (m === 'GET' && p === '/api/availability') return availability(url, env);
   if (m === 'GET' && p === '/api/workshops') return publicWorkshops(env);
+  if (m === 'POST' && p === '/api/contact') return contact(req, env, ctx);
   if (m === 'POST' && p === '/api/bookings') return createBooking(req, env);
   if (m === 'POST' && (g = p.match(/^\/api\/bookings\/(\d+)\/claim$/))) return claimBooking(req, env, ctx, +g[1]);
   if (m === 'POST' && p === '/api/admin/login') return login(req, env);
@@ -191,6 +192,23 @@ async function claimBooking(req, env, ctx, id) {
 // ADMIN_PASSWORD (a Worker secret) still works as a fallback while no password has been set.
 async function getAuth(env) {
   return (await env.DB.prepare('SELECT * FROM admin_auth WHERE id = 1').first()) || {};
+}
+
+// Contact form: emailed to Lital, with reply-to set to the sender when she gave an email.
+async function contact(req, env, ctx) {
+  const b = await body(req);
+  const name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').replace(/[^\d+]/g, '');
+  const topic = String(b.topic || '').trim().slice(0, 120), msg = String(b.message || '').trim().slice(0, 2000);
+  if (b.website) return json({ ok: true }); // hidden field: bots fill it in
+  if (name.length < 2) bad('name');
+  if (!/^(\+972|0)\d{8,9}$/.test(phone)) bad('phone');
+  if (!env.LITAL_EMAIL) throw new HttpError(500, 'no email');
+  ctx.waitUntil(sendMail(env, env.LITAL_EMAIL, `פנייה חדשה מהאתר: ${name}`,
+    mailLayout(`<p><b>${esc(name)}</b> השאירה פרטים באתר.</p>
+      <p>📞 <a href="tel:${esc(phone)}">${esc(phone)}</a> · <a href="https://wa.me/${esc(phone.replace(/^0/, '972').replace(/^\+/, ''))}">וואטסאפ</a></p>
+      <p>מה מעניין אותה: ${esc(topic || '-')}</p>
+      ${msg ? `<p style="white-space:pre-wrap;background:#F6F1E9;padding:12px;border-radius:10px">${esc(msg)}</p>` : ''}`)));
+  return json({ ok: true });
 }
 
 async function login(req, env) {
